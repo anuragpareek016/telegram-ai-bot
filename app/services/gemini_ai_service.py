@@ -7,13 +7,16 @@ import os
 # Load environment variables
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-genai.configure(api_key=GEMINI_API_KEY)
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
 
 # 🔒 Load company profile ONCE
 COMPANY_PROFILE = load_company_context()
 
 
 def get_gemini_response(full_prompt):
+    if not GEMINI_API_KEY:
+        return "Error: GEMINI_API_KEY is not configured."
     try:
         # 🎯 Provide instruction to model to use company context *only when needed*
         smart_instruction = (
@@ -53,4 +56,4 @@ def get_gemini_response(full_prompt):
 
         return response.text
     except Exception as e:
-        return f"❌ Error: {e}"
+        return "The AI service is currently unavailable. Please try again later."

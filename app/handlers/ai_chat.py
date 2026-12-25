@@ -1,3 +1,5 @@
+import asyncio
+
 from app.services.db_logger import save_conversation, get_recent_conversations
 from aiogram import types
 from aiogram import Dispatcher
@@ -41,11 +43,13 @@ Reply in the above format and follow all rules strictly.
 
 # 💬 Handler function
 async def handle_user_message(message: types.Message):
+    if not message.text:
+        return
     user_id = message.from_user.id
     user_msg = message.text
 
     # 🧠 Fetch last conversations
-    history = get_recent_conversations(user_id)
+    history = await asyncio.to_thread(get_recent_conversations, user_id)
 
     # 🧾 Format conversation string
     past_convo = ""
@@ -56,10 +60,10 @@ async def handle_user_message(message: types.Message):
     full_prompt = build_prompt(user_msg, past_convo)
 
     # 💡 Get AI reply
-    ai_reply = get_gemini_response(full_prompt)
+    ai_reply = await asyncio.to_thread(get_gemini_response, full_prompt)
 
     # ✍️ Store the interaction
-    save_conversation(user_id, user_msg, ai_reply)
+    await asyncio.to_thread(save_conversation, user_id, user_msg, ai_reply)
 
     # 🚀 Send it to the user
     await message.reply(ai_reply)
